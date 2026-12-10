@@ -41,3 +41,8 @@ build/
 
 ### VS Code ###
 .vscode/
+# Keep local database credentials private
+src/main/resources/application.properties
+
+# Keep uploaded private documents off GitHub
+trustvault-private-storage/
