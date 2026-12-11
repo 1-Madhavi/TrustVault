@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
 
-const API = 'https://trustvault-production-ff266b50.up.railway.app/api';
+const API = 'http://localhost:8080/api';
 async function apiRequest(endpoint, options = {}) {
   const method = options.method || 'GET';
   const headers = { ...options.headers };
 
   if (method !== 'GET') {
     const csrfResponse = await fetch(`${API}/auth/csrf`, {
-      credentials: 'same-origin'
+      credentials: 'include'
     });
 
     if (!csrfResponse.ok) {
@@ -27,7 +27,7 @@ async function apiRequest(endpoint, options = {}) {
   ...options,
         method,
         headers,
-        credentials: 'same-origin'
+        credentials: 'include'
   });
 
   const text = await response.text();
