@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
 
-const API = 'http://localhost:8080/api';
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 async function apiRequest(endpoint, options = {}) {
   const method = options.method || 'GET';
   const headers = { ...options.headers };
