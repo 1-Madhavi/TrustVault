@@ -65,8 +65,12 @@ public class DocumentAccessController {
                     .contentType(mediaType)
                     .contentLength(document.getFileSize())
                     .header(HttpHeaders.CONTENT_DISPOSITION,
-                            (download ? "attachment" : "inline")
-                                    + "; filename=\"document\"")
+                            org.springframework.http.ContentDisposition
+                                    .builder(download ? "attachment" : "inline")
+                                    .filename(document.getOriginalFilename(),
+                                            java.nio.charset.StandardCharsets.UTF_8)
+                                    .build()
+                                    .toString())
                     .header("X-Content-Type-Options", "nosniff")
                     .body(new FileSystemResource(file));
 
