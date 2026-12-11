@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
 
-const API = '/api';
-
+const API = 'https://trustvault-production-ff266b50.up.railway.app/api';
 async function apiRequest(endpoint, options = {}) {
   const method = options.method || 'GET';
   const headers = { ...options.headers };
