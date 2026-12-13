@@ -329,9 +329,17 @@ function App() {
                 }
             );
 
+            // if (!response.ok) {
+            //     const message = await response.text();
+            //     throw new Error(message || "Unable to view document.");
+            // }
+
             if (!response.ok) {
-                const message = await response.text();
-                throw new Error(message || "Unable to view document.");
+                const errorText = await response.text();
+
+                throw new Error(
+                    `View failed (${response.status}): ${errorText || response.statusText}`
+                );
             }
 
             const blob = await response.blob();
@@ -857,7 +865,6 @@ function App() {
                                         </div>
                                     ))}
 
-
                                 </div>
                             )}
                         </section>
@@ -991,33 +998,6 @@ function App() {
                             : 'Create Account'}
                 </button>
             </form>
-
-            {/*<p className="auth-switch">*/}
-            {/*    {isLogin*/}
-            {/*        ? "Don't have an account?"*/}
-            {/*        : 'Already have an account?'}*/}
-
-            {/*    <button*/}
-            {/*        type="button"*/}
-            {/*        onClick={() => {*/}
-            {/*            setIsLogin(!isLogin);*/}
-            {/*            setPassword('');*/}
-            {/*            clearMessage();*/}
-            {/*        }}*/}
-            {/*    >*/}
-            {/*        {isLogin ? 'Register' : 'Login'}*/}
-            {/*    </button>*/}
-            {/*</p>*/}
-
-            {/*<button*/}
-            {/*    type="button"*/}
-            {/*    onClick={() => {*/}
-            {/*        setShowWelcome(true);*/}
-            {/*        clearMessage();*/}
-            {/*    }}*/}
-            {/*>*/}
-            {/*    ← Back to Welcome Page*/}
-            {/*</button>*/}
                 <div className="auth-actions">
                     <p className="auth-switch">
                         {isLogin
