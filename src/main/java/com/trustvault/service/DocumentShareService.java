@@ -1,17 +1,20 @@
 package com.trustvault.service;
+
 import java.util.List;
 import java.util.Map;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.time.LocalDateTime;
+
 import com.trustvault.entity.AppUser;
 import com.trustvault.entity.Document;
 import com.trustvault.entity.DocumentShare;
 import com.trustvault.repository.DocumentRepository;
 import com.trustvault.repository.DocumentShareRepository;
 import com.trustvault.repository.UserRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Locale;
 
 @Service
 public class DocumentShareService {
@@ -73,20 +76,41 @@ public class DocumentShareService {
                         new IllegalArgumentException(
                                 "Document not found or you are not its owner."));
 
-        var existingShare = shareRepository
-                .findByDocumentIdAndRecipientIdAndRevokedAtIsNull(
+        List<DocumentShare> existingShares = shareRepository
+                .findAllByDocumentIdAndRecipientIdAndRevokedAtIsNullOrderBySharedAtDescIdDesc(
                         document.getId(), recipient.getId());
 
-        if (existingShare.isPresent()) {
-            throw new IllegalArgumentException(
-                    "This document is already shared with this user.");
-        }
+        DocumentShare share;
 
-        DocumentShare share = new DocumentShare();
-        share.setDocumentId(document.getId());
-        share.setOwnerId(owner.getId());
-        share.setRecipientId(recipient.getId());
-        share.setPermission(normalizedPermission);
+        if (!existingShares.isEmpty()) {
+
+            // Keep the newest active share.
+            share = existingShares.get(0);
+
+            // Revoke older duplicate active records without deleting history.
+            if (existingShares.size() > 1) {
+                LocalDateTime now = LocalDateTime.now();
+
+                for (int i = 1; i < existingShares.size(); i++) {
+                    existingShares.get(i).setRevokedAt(now);
+                }
+
+                shareRepository.saveAll(
+                        existingShares.subList(1, existingShares.size()));
+            }
+
+            // Update the permission on the remaining active share.
+            share.setPermission(normalizedPermission);
+
+        } else {
+
+            // Create a new share if no active share exists.
+            share = new DocumentShare();
+            share.setDocumentId(document.getId());
+            share.setOwnerId(owner.getId());
+            share.setRecipientId(recipient.getId());
+            share.setPermission(normalizedPermission);
+        }
 
         DocumentShare savedShare = shareRepository.save(share);
 
@@ -98,6 +122,7 @@ public class DocumentShareService {
 
         return savedShare;
     }
+
     @Transactional(readOnly = true)
     public List<Map<String, Object>> getActiveShares(
             Long documentId, String ownerEmail) {
@@ -116,7 +141,7 @@ public class DocumentShareService {
 
         List<Map<String, Object>> result = new ArrayList<>();
 
-        var shares = shareRepository
+        List<DocumentShare> shares = shareRepository
                 .findAllByDocumentIdAndRevokedAtIsNull(document.getId());
 
         for (DocumentShare share : shares) {
