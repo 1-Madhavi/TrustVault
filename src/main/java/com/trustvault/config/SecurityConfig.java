@@ -37,7 +37,7 @@ public class SecurityConfig {
 
         configuration.setAllowedOrigins(
                 List.of(
-                        "http://localhost:5173",
+
                         "http://localhost:5174",
 
                         "https://trust-vault-uayy.vercel.app"
@@ -83,11 +83,21 @@ public class SecurityConfig {
                         .csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(csrfHandler)
                 )
+//                .authorizeHttpRequests(auth -> auth
+//                        .requestMatchers(
+//                                "/api/auth/register",
+//                                "/api/auth/login",
+//                                "/api/auth/csrf"
+//                        ).permitAll()
+//                        .anyRequest().authenticated()
+//                )
+
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",
-                                "/api/auth/csrf"
+                                "/api/auth/csrf",
+                                "/actuator/health"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )
