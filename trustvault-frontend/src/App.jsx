@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import './App.css';
 
 const API =
-    import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+    import.meta.env.PROD
+        ? '/api'
+        : 'http://localhost:8080/api';
 
 async function apiRequest(endpoint, options = {}) {
     const method = (options.method || 'GET').toUpperCase();
