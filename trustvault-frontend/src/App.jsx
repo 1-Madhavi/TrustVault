@@ -311,22 +311,45 @@ function App() {
         }
     };
 
+
     const handleViewShared = async (documentId) => {
+        if (!documentId) {
+            alert("Document ID is missing.");
+            return;
+        }
+
+        const newTab = window.open("about:blank", "_blank");
+
         try {
             const response = await fetch(
                 `${API}/documents/${documentId}/view`,
-            { credentials: 'include' }
-        );
+                {
+                    method: "GET",
+                    credentials: "include",
+                }
+            );
 
             if (!response.ok) {
-                throw new Error('Unable to view this document.');
+                const message = await response.text();
+                throw new Error(message || "Unable to view document.");
             }
 
             const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
-            window.open(url, '_blank');
+            const fileURL = URL.createObjectURL(blob);
+
+            if (newTab) {
+                newTab.location.href = fileURL;
+            } else {
+                window.open(fileURL, "_blank");
+            }
+
+            setTimeout(() => URL.revokeObjectURL(fileURL), 60000);
+
         } catch (error) {
-            showMessage(error.message, 'error');
+            if (newTab) {
+                newTab.close();
+            }
+            alert(error.message || "Unable to view shared document.");
         }
     };
 
@@ -811,24 +834,30 @@ function App() {
                             ) : (
                                 <div className="document-list">
                                     {sharedDocuments.map((doc) => (
-                                        <div className="document-card" key={doc.id}>
-                                            <h3>{doc.fileName || doc.filename}</h3>
+                                        <div className="document-card" key={doc.documentId}>
+                                            <h3>{doc.filename || doc.fileName}</h3>
                                             <p>Owner: {doc.ownerEmail}</p>
                                             <p>Permission: {doc.permission}</p>
 
-                                            <button onClick={() => handleViewShared(doc.documentId)}>
+                                            <button
+                                                onClick={() => handleViewShared(doc.documentId)}
+                                                disabled={!doc.documentId}
+                                            >
                                                 View
                                             </button>
 
-                                            {doc.permission === 'DOWNLOAD' && (
+                                            {doc.permission?.toUpperCase() === 'DOWNLOAD' && (
                                                 <button
                                                     onClick={() => handleDownloadShared(doc.documentId)}
+                                                    disabled={!doc.documentId}
                                                 >
                                                     Download
                                                 </button>
                                             )}
                                         </div>
                                     ))}
+
+
                                 </div>
                             )}
                         </section>
