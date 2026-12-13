@@ -842,12 +842,32 @@ function App() {
                                 Verify Audit Chain
                             </button>
 
-                            {auditLogs.map((log) => (
-                                <div className="audit-card" key={log.id}>
-                                    <p><strong>Action:</strong> {log.action}</p>
-                                    <p><strong>Date:</strong> {log.timestamp}</p>
-                                </div>
-                            ))}
+                            {auditLogs.map((log) => {
+                                const auditDate = new Date(log.timestamp);
+
+                                return (
+                                    <div className="audit-card" key={log.id}>
+                                        <p>
+                                            <strong>Action:</strong> {log.action}
+                                        </p>
+
+                                        <p>
+                                            <strong>Date:</strong>{" "}
+                                            {auditDate.toLocaleDateString('en-GB')}
+                                        </p>
+
+                                        <p>
+                                            <strong>Time:</strong>{" "}
+                                            {auditDate.toLocaleTimeString('en-IN', {
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                                second: '2-digit',
+                                                hour12: true,
+                                            })}
+                                        </p>
+                                    </div>
+                                );
+                            })}
                         </section>
                     )}
 
