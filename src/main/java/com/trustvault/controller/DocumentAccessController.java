@@ -9,12 +9,16 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 
 @RestController
 @RequestMapping("/api/documents")
 public class DocumentAccessController {
+    private static final Logger logger =
+            LoggerFactory.getLogger(DocumentAccessController.class);
 
     private final DocumentAccessService accessService;
     private final DocumentRepository documentRepository;
@@ -74,8 +78,12 @@ public class DocumentAccessController {
                     .header("X-Content-Type-Options", "nosniff")
                     .body(new FileSystemResource(file));
 
+
         } catch (IllegalArgumentException ex) {
+            logger.warn("Document access failed for document ID {}: {}",
+                    documentId, ex.getMessage());
             return ResponseEntity.notFound().build();
         }
+
     }
 }
