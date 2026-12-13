@@ -95,33 +95,45 @@ function App() {
         setMessage('');
     };
 
+
     const handleSubmit = async (event) => {
         event.preventDefault();
+
         setLoading(true);
         clearMessage();
 
         try {
-            const endpoint = isLogin ? '/auth/login' : '/auth/register';
+            if (isLogin) {
+                // LOGIN
+                const result = await apiRequest('/auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ email, password }),
+                });
 
-            const result = await apiRequest(endpoint, {
-                method: 'POST',
-                body: JSON.stringify({ email, password }),
-            });
+                setUser(result.user || { email });
+                setAuthenticated(true);
+                setShowWelcome(false);
+                setPassword('');
 
-            setUser(result.user || { email });
-            setAuthenticated(true);
-            setShowWelcome(false);
-            setPassword('');
-            showMessage(
-                isLogin ? 'Login successful.' : 'Registration successful.'
-            );
+                showMessage('Login successful.');
+            } else {
+                // REGISTRATION
+                await apiRequest('/auth/register', {
+                    method: 'POST',
+                    body: JSON.stringify({ email, password }),
+                });
+
+                setPassword('');
+                setIsLogin(true);
+
+                showMessage('Registration successful! Please login with your new account.');
+            }
         } catch (error) {
-            showMessage(error.message, 'error');
+            showMessage(error.message || 'Something went wrong. Please try again.', 'error');
         } finally {
             setLoading(false);
         }
     };
-
     const handleLogout = async () => {
         try {
             await apiRequest('/auth/logout', { method: 'POST' });
