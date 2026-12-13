@@ -2,7 +2,9 @@ package com.trustvault.service;
 
 import com.trustvault.entity.AppUser;
 import com.trustvault.entity.Document;
+import com.trustvault.entity.DocumentContent;
 import com.trustvault.entity.DocumentShare;
+import com.trustvault.repository.DocumentContentRepository;
 import com.trustvault.repository.DocumentRepository;
 import com.trustvault.repository.DocumentShareRepository;
 import com.trustvault.repository.UserRepository;
@@ -10,11 +12,9 @@ import com.trustvault.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.nio.file.Path;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -33,7 +33,7 @@ class DocumentAccessServiceTest {
     private DocumentShareRepository shareRepository;
 
     @Mock
-    private PrivateFileStorageService storageService;
+    private DocumentContentRepository contentRepository;
 
     @Mock
     private AuditService auditService;
@@ -49,7 +49,7 @@ class DocumentAccessServiceTest {
 
     private DocumentAccessService accessService;
 
-    private final Path testFile = Path.of("test-document.txt");
+    private final byte[] testFile = "test document".getBytes();
 
     @BeforeEach
     void setUp() {
@@ -57,7 +57,7 @@ class DocumentAccessServiceTest {
                 userRepository,
                 documentRepository,
                 shareRepository,
-                storageService,
+                contentRepository,
                 auditService
         );
     }
@@ -71,21 +71,21 @@ class DocumentAccessServiceTest {
         when(documentRepository.findById(10L))
                 .thenReturn(Optional.of(document));
         when(document.getOwnerId()).thenReturn(1L);
-        when(document.getStorageKey()).thenReturn("test-storage-key");
 
-        when(storageService.load("test-storage-key"))
-                .thenReturn(testFile);
+        when(contentRepository.findById(10L))
+                .thenReturn(Optional.of(
+                        new DocumentContent(10L, testFile)));
 
-        Path result = accessService.accessDocument(
+        byte[] result = accessService.accessDocument(
                 10L, "owner@test.com", false
         );
 
-        assertEquals(testFile, result);
+        assertArrayEquals(testFile, result);
         verify(auditService).record("owner@test.com", "VIEW", 10L);
+
         verify(shareRepository, never())
                 .findByDocumentIdAndRecipientIdAndRevokedAtIsNull(
-                        anyLong(), anyLong()
-                );
+                        anyLong(), anyLong());
     }
 
     @Test
@@ -97,21 +97,20 @@ class DocumentAccessServiceTest {
         when(documentRepository.findById(10L))
                 .thenReturn(Optional.of(document));
         when(document.getOwnerId()).thenReturn(1L);
-        when(document.getStorageKey()).thenReturn("test-storage-key");
 
         when(shareRepository
                 .findByDocumentIdAndRecipientIdAndRevokedAtIsNull(10L, 2L))
                 .thenReturn(Optional.of(share));
 
+        when(contentRepository.findById(10L))
+                .thenReturn(Optional.of(
+                        new DocumentContent(10L, testFile)));
 
-        when(storageService.load("test-storage-key"))
-                .thenReturn(testFile);
-
-        Path result = accessService.accessDocument(
+        byte[] result = accessService.accessDocument(
                 10L, "viewer@test.com", false
         );
 
-        assertEquals(testFile, result);
+        assertArrayEquals(testFile, result);
         verify(auditService).record("viewer@test.com", "VIEW", 10L);
     }
 
@@ -133,14 +132,11 @@ class DocumentAccessServiceTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 accessService.accessDocument(
-                        10L, "viewer@test.com", true
-                )
-        );
+                        10L, "viewer@test.com", true));
 
-        verify(storageService, never()).load(anyString());
+        verify(contentRepository, never()).findById(anyLong());
         verify(auditService, never()).record(
-                anyString(), anyString(), any()
-        );
+                anyString(), anyString(), any());
     }
 
     @Test
@@ -159,14 +155,11 @@ class DocumentAccessServiceTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 accessService.accessDocument(
-                        10L, "viewer@test.com", false
-                )
-        );
+                        10L, "viewer@test.com", false));
 
-        verify(storageService, never()).load(anyString());
+        verify(contentRepository, never()).findById(anyLong());
         verify(auditService, never()).record(
-                anyString(), anyString(), any()
-        );
+                anyString(), anyString(), any());
     }
 
     @Test
@@ -185,13 +178,10 @@ class DocumentAccessServiceTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 accessService.accessDocument(
-                        10L, "stranger@test.com", false
-                )
-        );
+                        10L, "stranger@test.com", false));
 
-        verify(storageService, never()).load(anyString());
+        verify(contentRepository, never()).findById(anyLong());
         verify(auditService, never()).record(
-                anyString(), anyString(), any()
-        );
+                anyString(), anyString(), any());
     }
 }
