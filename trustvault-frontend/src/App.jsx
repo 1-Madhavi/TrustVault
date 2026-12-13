@@ -362,14 +362,19 @@ function App() {
     };
 
     const handleDownloadShared = async (documentId) => {
+        alert("Download clicked. Document ID: " + documentId);
+
         try {
             const response = await fetch(
                 `${API}/documents/${documentId}/download`,
-            { credentials: 'include' }
-        );
+                { credentials: 'include' }
+            );
 
             if (!response.ok) {
-                throw new Error('Unable to download this document.');
+                const errorText = await response.text();
+                throw new Error(
+                    `Download failed (${response.status}): ${errorText}`
+                );
             }
 
             const blob = await response.blob();
@@ -382,7 +387,8 @@ function App() {
             link.click();
             link.remove();
 
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+
         } catch (error) {
             showMessage(error.message, 'error');
         }
